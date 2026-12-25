@@ -1,25 +1,54 @@
-# ENVAX OS v0.7 local
-Abra index.html. Datos ficticios, sin servidor ni despliegue. Productos e inventario: maestro, altas, ubicaciones, traslados, conteos y aprobación simulada. Los saldos iniciales se asignan al punto de venta; ventas descuentan primero allí y luego en otras ubicaciones, devoluciones ingresan al punto de venta. Esta regla es provisional. No hay permisos reales, variantes estructuradas, reservas, compras ni sincronización multiusuario. Pruebas Node: node inventory-test.js y demás *test.js. No se han ejecutado pruebas de navegador. HTML/JS temporal.
+# ENVAX OS — Prototipo Evolutivo (`v0.26`)
 
-v0.8: proveedores ficticios, órdenes multilínea, recepción parcial por ubicación, factura tras recepción completa, cuentas por pagar y abonos en efectivo. Autorización de exceso de cupo simulada. No incluye evaluación, impuestos, facturas parciales, vencimientos calculados ni pagos bancarios. Pruebas Node de lógica; no pruebas visuales. Sin despliegue.
+Prototipo funcional de alta fidelidad de un ERP modular orientado a operación real de **punto de venta (POS), caja integral, pagos mixtos, pedidos con reserva, control de inventario y continuidad offline**.
 
-## v0.9
-Pedidos multiproducto, importación de cotizaciones CRM, reserva provisional descontada del disponible, acuerdo parcial, autorización simulada contraentrega/crédito, preparación, despacho, entrega y datos de transporte. No genera venta, factura, cobro ni asiento; reserva no separa stock físico y disponible. Cancelación previa a preparación. Pruebas Node: node orders-test.js.
+> **Advertencia**: Demo pública con **datos ficticios**. No contiene backend real, autenticación, integración bancaria ni facturación electrónica DIAN. No usar con datos comerciales ni credenciales reales.
 
-## v0.10
-Libro diario derivado, balance de comprobación parcial y documentos fiscales simulados. No incluye saldos iniciales, movimientos generales de caja, impuestos, costo de ventas, cierre de períodos ni DIAN. No es contabilidad oficial.
+- **Sitio publicado (GitHub Pages)**: https://elisbook4588-droid.github.io/envax-os-prototype/
+- **Repositorio**: https://github.com/elisbook4588-droid/envax-os-prototype
+- **Stack actual**: React 19 + TypeScript 5.7 (strict) + Vite 6 (`base: './'`) + PWA / Service Worker
+- **Backend objetivo futuro**: Laravel + PostgreSQL (sin infraestructura serverless)
 
-## v0.11
-Comercio local, catálogo B2B con los mismos precios de tienda, carrito y creación de pedidos web pendientes (sin pago ni reserva automática), promociones de 1–50% provisionales, campañas borrador, catálogo sin precios y biblioteca local de imágenes/PDF (1 MB por archivo, sin validación de contenido). Sin publicación ni integraciones reales. No usar datos privados. HTML/JS; no pruebas visuales. 
+## Inicio rápido
 
-## v0.12 — POS operativo
-Nuevo catálogo visual, filtros por categoría y código, cantidades editables, cobro modal efectivo/transferencia/mixto/crédito, vueltas y consulta de tickets. Se conserva el motor anterior. Los nueve archivos de pruebas Node pasan; comprobación de sintaxis completa. Prueba Chromium bloqueada por política del entorno (ERR_BLOCKED_BY_ADMINISTRATOR), no se declara validación visual. No hay despliegue. HTML/JS local, sin autenticación ni cobros reales. Iconos de producto provisionales. El botón de devoluciones lleva a Finanzas. Pendientes descuentos autorizados, impresión, QR/tarjeta y sincronización.
+```bash
+npm ci
+npm run dev
+```
 
-## v0.13
-Pago combinado de nueve medios, referencias simuladas únicas, crédito parcial y asiento de venta balanceado. No integra bancos reales. Devoluciones mixtas, conciliación de pedidos, persistencia robusta y concurrencia siguen pendientes. Pruebas Node, no navegador.
+## Scripts disponibles
 
-## v0.14 — Caja integral inicial
-Caja externa, movimientos clasificados con referencia de soporte, traslados entre cajas abiertas, arqueo por denominaciones, justificación obligatoria de diferencias e informe por sesión. Pruebas Node: cash-pro-test.js y regresión. Sin pruebas visuales. Persistencia localStorage heredada: no garantiza concurrencia ni recuperación ante fallo de almacenamiento. Los movimientos nuevos no se integran aún al libro contable. Soporte es referencia textual, no archivo. No desplegado.
+| Comando | Descripción |
+| --- | --- |
+| `npm run dev` | Sincroniza motores canónicos y levanta servidor de desarrollo Vite |
+| `npx tsc --noEmit` | Verificación estricta de TypeScript |
+| `npm test` | Verifica paridad `src/engine` ↔ `public/legacy` y ejecuta 20 suites de regresión |
+| `npm run build` | Sincroniza motores, valida TypeScript y compila producción en `dist/` |
+| `npm run preview` | Sirve `dist/` localmente |
+| `python tests/e2e-verify.py --url <URL> --check-offline` | Suite E2E Playwright (PC, tableta, móvil y offline) |
 
-## v0.15
-Liquidación de pedidos reservados con motor de pagos, referencia única y vínculo venta-pedido. UI de un medio; motor admite mixtos. Transporte con cobro bloqueado hasta liquidación separada. Reserva sigue usando stock disponible. Sin pruebas de navegador.
+## Módulos disponibles
+
+- **POS**: catálogo filtrable, carrito, vueltas en efectivo, 9 medios de pago / mixtos (simulados), crédito autorizado (simulado), carritos suspendidos y recuperación.
+- **Caja básica**: apertura por operador, multicaja (`Caja 1`, `Caja 2`, `Caja externa`) y relevos con conteo.
+- **Tesorería y devoluciones**: gastos/ingresos clasificados, traslados entre cajas, arqueo por denominaciones, informes X/Z, abonos y devoluciones.
+- **Pedidos**: reserva multicanal (`WhatsApp`, `Mostrador`, `Web`), acuerdo de faltantes, liquidación mixta, avance de estado y cancelación de pedidos pagados antes de despacho.
+- **Historial y tickets**: comprobante imprimible no fiscal (`@media print` 72 mm).
+- **Inventario y respaldo**: proyección `disponible / reservado / pagado sin despacho / físico estimado`, exportación JSON de respaldo y auditoría local.
+- **Módulos anteriores**: acceso vía `iframe` al conjunto heredado `v0.15` (CRM, Compras, Proveedores, Contabilidad, Commerce).
+
+## Documentación
+
+- [Arquitectura técnica](ARCHITECTURE.md)
+- [Instrucciones permanentes para agentes](AGENTS.md)
+- [Guía de contribución](CONTRIBUTING.md)
+- [Historial de cambios](CHANGELOG.md)
+- [Estado actual y hallazgos](docs/STATUS.md)
+- [Matriz de funcionalidades](docs/FEATURE-MATRIX.md)
+- [Despliegue automático en GitHub Pages](docs/DEPLOYMENT.md)
+- [Pruebas automatizadas y E2E](docs/TESTING.md)
+- [Decisiones arquitectónicas (ADR)](docs/ADR.md)
+- [Recuperación y rollback](docs/ROLLBACK.md)
+- [Flujo para integrar entregas de ChatGPT](docs/CHATGPT-WORKFLOW.md)
+- [Blueprint y políticas](docs/BLUEPRINT.md)
+- [Matriz de aceptación](docs/ACCEPTANCE.md)

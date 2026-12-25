@@ -1,0 +1,1 @@
+const fs=require('node:fs');const assert=require('node:assert/strict');for(const name of ['core','sessions','cash-pro','payments','transaction','pos-complete','pos-integrated','pos-safety'])assert.deepEqual(fs.readFileSync(`src/engine/${name}.js`),fs.readFileSync(`public/legacy/${name}.js`),`Motor desincronizado: ${name}`);console.log('Engine parity OK');

@@ -1,0 +1,1 @@
+const fs=require('node:fs');fs.mkdirSync('src/engine',{recursive:true});for(const name of ['core','sessions','cash-pro','payments','transaction','pos-complete','pos-integrated','pos-safety'])fs.copyFileSync(`public/legacy/${name}.js`,`src/engine/${name}.js`);

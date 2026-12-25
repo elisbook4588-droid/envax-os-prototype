@@ -1,0 +1,1 @@
+const {readdirSync}=require('node:fs');const {execFileSync}=require('node:child_process');const dir='public/legacy';for(const f of readdirSync(dir).filter(f=>f==='test.js'||f.endsWith('-test.js'))){execFileSync(process.execPath,[`${dir}/${f}`],{stdio:'inherit'})}
