@@ -1,0 +1,2 @@
+# v0.18
+POS React con nueve medios, pagos mixtos, cambio, crédito simulado, selección de cajas y relevo. Nuevo adaptador Transaction.checkout con copia previa y prueba de rechazo sin mutación. 14 suites Node aprobadas. Compilación bloqueada por dependencias React/Vite ausentes; interfaz no probada en navegador. No hay sincronización, autorización real, validación bancaria real ni integración nueva de pedidos. Cierre básico y módulos heredados conservados. Sesiones básicas anteriores sin identificador requieren cierre y reapertura. No publicar como producción.

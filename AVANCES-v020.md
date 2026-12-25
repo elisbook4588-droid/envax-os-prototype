@@ -1,0 +1,4 @@
+# v0.20 — POS integral candidato
+Base v0.19 encontrada en el entorno. Nuevos: pedidos React con reserva, faltantes consentidos, liquidación mixta, preparación posterior al pago, cancelación de reserva, suspensión de carrito, historial y comprobante imprimible no fiscal. Referencias de venta también contrastadas contra abonos y devoluciones.
+Pruebas: npm test, 15 archivos ejecutados correctamente. npm run build falló por módulos React/Vite y tipos no instalados; interfaz no verificada en navegador. No publicado.
+Pendientes: unificar pedidos históricos CRM con nuevo registro POS, separar stock físico y reservado, transporte, autorización real, soporte de foto, acreditación bancaria, FE DIAN, PWA/IndexedDB, sincronización concurrente, auditoría inmutable, pruebas físicas de impresión. Datos de demostración exclusivamente. No usar en producción.
