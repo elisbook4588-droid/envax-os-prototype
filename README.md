@@ -1,13 +1,15 @@
-# ENVAX OS — Prototipo Evolutivo (`v0.26`)
+# ENVAX OS POS — `v0.51.0-rc.2` (Release Candidate)
 
-Prototipo funcional de alta fidelidad de un ERP modular orientado a operación real de **punto de venta (POS), caja integral, pagos mixtos, pedidos con reserva, control de inventario y continuidad offline**.
+Prototipo funcional de alta fidelidad de un **punto de venta (POS) modular** para operación real: catálogo, caja, pagos, pedidos, inventario, autorizaciones, auditoría y continuidad offline.
 
-> **Advertencia**: Demo pública con **datos ficticios**. No contiene backend real, autenticación, integración bancaria ni facturación electrónica DIAN. No usar con datos comerciales ni credenciales reales.
+> **Advertencia**: Demo pública con **datos ficticios**. No tiene backend real, autenticación, integración bancaria ni facturación electrónica DIAN. Los pagos externos, impuestos y documentos fiscales son **simulados**. No usar con datos comerciales reales ni credenciales reales.
+>
+> Esta es una **release candidate (rc.2)**: los 39 suites de motores y el build pasan, pero la validación de aceptación en navegador (`ACCEPTANCE-RC.md`) sigue en curso.
 
 - **Sitio publicado (GitHub Pages)**: https://elisbook4588-droid.github.io/envax-os-prototype/
 - **Repositorio**: https://github.com/elisbook4588-droid/envax-os-prototype
-- **Stack actual**: React 19 + TypeScript 5.7 (strict) + Vite 6 (`base: './'`) + PWA / Service Worker
-- **Backend objetivo futuro**: Laravel + PostgreSQL (sin infraestructura serverless)
+- **Versión anterior estable**: `v0.26.0` (tag `v0.26.0`)
+- **Stack**: React 19 + TypeScript 5.7 (strict) + Vite 6 (`base: './'`) + Lucide React + PWA / Service Worker
 
 ## Inicio rápido
 
@@ -20,35 +22,37 @@ npm run dev
 
 | Comando | Descripción |
 | --- | --- |
-| `npm run dev` | Sincroniza motores canónicos y levanta servidor de desarrollo Vite |
+| `npm run dev` | Sincroniza motores (`public/legacy` → `src/engine`) y levanta Vite |
 | `npx tsc --noEmit` | Verificación estricta de TypeScript |
-| `npm test` | Verifica paridad `src/engine` ↔ `public/legacy` y ejecuta 20 suites de regresión |
-| `npm run build` | Sincroniza motores, valida TypeScript y compila producción en `dist/` |
+| `npm test` | Valida paridad de motores y ejecuta 39 suites de regresión |
+| `npm run build` | Sincroniza motores, valida TypeScript y compila `dist/` |
 | `npm run preview` | Sirve `dist/` localmente |
-| `python tests/e2e-verify.py --url <URL> --check-offline` | Suite E2E Playwright (PC, tableta, móvil y offline) |
+| `python tests/e2e-rc2.py --url <URL> --check-offline` | Suite E2E Playwright (PC 1440, tablet 768, móvil 390, offline) |
 
-## Módulos disponibles
+## Módulos de la interfaz
 
-- **POS**: catálogo filtrable, carrito, vueltas en efectivo, 9 medios de pago / mixtos (simulados), crédito autorizado (simulado), carritos suspendidos y recuperación.
-- **Caja básica**: apertura por operador, multicaja (`Caja 1`, `Caja 2`, `Caja externa`) y relevos con conteo.
-- **Tesorería y devoluciones**: gastos/ingresos clasificados, traslados entre cajas, arqueo por denominaciones, informes X/Z, abonos y devoluciones.
-- **Pedidos**: reserva multicanal (`WhatsApp`, `Mostrador`, `Web`), acuerdo de faltantes, liquidación mixta, avance de estado y cancelación de pedidos pagados antes de despacho.
-- **Historial y tickets**: comprobante imprimible no fiscal (`@media print` 72 mm).
-- **Inventario y respaldo**: proyección `disponible / reservado / pagado sin despacho / físico estimado`, exportación JSON de respaldo y auditoría local.
-- **Módulos anteriores**: acceso vía `iframe` al conjunto heredado `v0.15` (CRM, Compras, Proveedores, Contabilidad, Commerce).
+- **POS**: catálogo filtrable y editable, variantes, presentaciones, listas de precios, escalas, acuerdos, promociones, carrito, cobro en diálogo nativo accesible, pagos mixtos (simulados), crédito autorizado, carritos suspendidos y recuperación.
+- **Catálogo**: maestro de productos, atributos, kits, costos, precios por volumen y presentaciones.
+- **Caja**: apertura por operador, multicaja, relevos contados, gastos/ingresos, traslados, arqueo por denominaciones, conciliación y diferencia justificada.
+- **Pedidos**: reserva multicanal, faltantes, encargos, domicilios, liquidación mixta, avance de estados y cancelación de pedidos pagados antes de despacho.
+- **Control / auditoría**: historial, tickets no fiscales, exportación JSON de respaldo, restauración con vista previa y recuperación.
+- **Seguridad local**: autorizaciones simuladas para operaciones sensibles; identidades locales de demostración, no seguridad real.
+- **Módulos heredados**: acceso vía `iframe` al conjunto `public/legacy` (CRM, compras, proveedores, contabilidad, comercio).
 
 ## Documentación
 
-- [Arquitectura técnica](ARCHITECTURE.md)
-- [Instrucciones permanentes para agentes](AGENTS.md)
-- [Guía de contribución](CONTRIBUTING.md)
-- [Historial de cambios](CHANGELOG.md)
-- [Estado actual y hallazgos](docs/STATUS.md)
-- [Matriz de funcionalidades](docs/FEATURE-MATRIX.md)
-- [Despliegue automático en GitHub Pages](docs/DEPLOYMENT.md)
-- [Pruebas automatizadas y E2E](docs/TESTING.md)
-- [Decisiones arquitectónicas (ADR)](docs/ADR.md)
-- [Recuperación y rollback](docs/ROLLBACK.md)
-- [Flujo para integrar entregas de ChatGPT](docs/CHATGPT-WORKFLOW.md)
-- [Blueprint y políticas](docs/BLUEPRINT.md)
-- [Matriz de aceptación](docs/ACCEPTANCE.md)
+- [Puertas de aceptación RC](ACCEPTANCE-RC.md)
+- [Instrucciones para agentes](AGENTS.md)
+- [Arquitectura v0.25](ARQUITECTURA-v025.md)
+- [Avances v0.26](AVANCES-v026.md)
+- [Migración](MIGRACION.md)
+- [Correcciones React/TypeScript](REACT-FIX.md)
+- Incrementos por módulo: `INCREMENTO-*.md` (catálogo, clientes, costos, kits, precios, promociones, impuestos, fiscal, recuperación, etc.)
+
+## Despliegue
+
+Cada push a `main` dispara [`.github/workflows/pages.yml`](.github/workflows/pages.yml): `npm ci` → `tsc --noEmit` → `npm test` → `npm run build` → publicación de `dist/` en GitHub Pages.
+
+## Evidencia
+
+- Capturas de la ejecución E2E en `entrega/FINAL/screenshots/`.

@@ -1,6 +1,6 @@
 {
   "name": "envax-os-prototype",
-  "version": "0.26.0",
+  "version": "0.51.0-rc.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "predev": "node scripts/sync-engine.cjs"
   },
   "dependencies": {
+    "lucide-react": "^1.96.0",
     "react": "19.0.0",
     "react-dom": "19.0.0"
   },

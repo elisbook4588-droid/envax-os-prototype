@@ -1,0 +1,2 @@
+# v0.36 — promociones por producto
+Precio fijo promocional por cantidad mínima y vigencia UTC [inicio, fin). Se elige el menor precio entre promociones elegibles y precio general escalonado. Acuerdos individuales y listas asignadas prevalecen; no se acumulan descuentos. Las reservas conservan precio y restauran reglas vigentes después de liquidar. Sin editor visual, sin kits, sin impuestos, sin pruebas de navegador. El reloj local no es una autoridad de producción. No se modificó GitHub ni se ejecutó Actions. 28 suites locales y paridad.

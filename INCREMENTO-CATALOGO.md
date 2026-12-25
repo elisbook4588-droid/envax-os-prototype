@@ -1,0 +1,2 @@
+# Incremento local v0.29
+Búsqueda por nombre, ID, código, marca, presentación y atributos; precio escalonado visible en carrito React. Datos de demostración. No modifica el modelo de stock: variantes y conversiones de presentación siguen pendientes. Pruebas Node y paridad local; React no compilado por ausencia de dependencias. Base local v0.28, combinar con rama remota de modales antes de publicar. No activar GitHub Actions durante desarrollo.

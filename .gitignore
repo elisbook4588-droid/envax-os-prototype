@@ -5,11 +5,5 @@ dist/
 !.env.example
 playwright-report/
 test-results/
-coverage/
-.vite/
-*.zip
-*.log
-.DS_Store
-Thumbs.db
-__pycache__/
-*.pyc
+entrega/*.log
+entrega/STATUS.md

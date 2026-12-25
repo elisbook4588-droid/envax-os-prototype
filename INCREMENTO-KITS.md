@@ -1,0 +1,2 @@
+# v0.44 — Kits virtuales
+Composición de SKU no anidados, sin stock propio, agregada por raíz de inventario. Precio independiente. Snapshot de componentes en venta y devolución. No se permite modificar composición existente: crear nuevo SKU. No se habilita todavía reserva de kits ni valoración de kits; se rechazan explícitamente esas operaciones. No recibir kits como mercancía. Pendiente: interfaz, encargos, costos por componente, pedidos, validación de respaldos y pruebas de navegador. No se modifica GitHub.

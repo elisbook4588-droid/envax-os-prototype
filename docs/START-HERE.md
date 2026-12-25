@@ -1,2 +1,0 @@
-# Inicio
-Descomprimir este paquete en una carpeta nueva. Abrir carpeta raíz en Antigravity (donde está package.json). No inicializar repositorio sobre una copia remota sin comparar. Usar únicamente la primera solicitud de docs/THREE-RUNS.md. Reservar las otras dos. El código es v0.26, no una nueva versión funcional. Los documentos son nuevos; el workflow existente se conserva para que Antigravity lo valide y actualice con el lock real.

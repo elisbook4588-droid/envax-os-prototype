@@ -1,20 +1,10 @@
-# ENVAX OS — Instrucciones Permanentes para Agentes
-
-Producto evolutivo, prototipo público con datos ficticios.
-
-- **Stack**: React 19 + TypeScript (strict) + Vite 6 (`base: './'`). Backend objetivo futuro: Laravel/PostgreSQL. **No** usar serverless ni servicios de pago.
-- **Prioridades**: UX sencilla, velocidad, trazabilidad y continuidad offline.
-- **Restricciones**:
-  - No borrar funcionalidades existentes ni reescribir desde cero.
-  - No sustituir React por HTML ni cambiar el stack sin aprobación.
-  - No publicar secretos, `.env`, `.zip` ni datos comerciales reales.
-  - No usar `force push` sobre `main`.
-  - No desactivar validaciones (`strict`, `tsc`, `npm test`, paridad de motores) para conseguir build verde.
-  - No presentar simulaciones (bancos, DIAN, autorizaciones) como integraciones reales.
-- **Motores canónicos**: editar siempre `public/legacy/*.js`, nunca `src/engine/*.js` directamente; sincronizar con `node scripts/sync-engine.cjs`.
-- **Repositorio**: https://github.com/elisbook4588-droid/envax-os-prototype
-- **Rama estable**: `main` (respaldo histórico `backup/v0.15` y tag `v0.15` en `e23f730`).
-- **Publicación**: https://elisbook4588-droid.github.io/envax-os-prototype/ vía `.github/workflows/pages.yml` (`build_type: workflow`).
-- **Antes de actuar**: leer `ARCHITECTURE.md`, `docs/STATUS.md`, `docs/BLUEPRINT.md`, `docs/ACCEPTANCE.md` y `docs/CHATGPT-WORKFLOW.md`.
-- **Verificación obligatoria antes de integrar a `main`**: `npm ci`, `npx tsc --noEmit`, `npm test`, `npm run build` y (si afecta UI/rutas/PWA) `python tests/e2e-verify.py --check-offline`.
-- **Registrar siempre**: comandos ejecutados, exit codes, commit publicado, run de Actions, URL verificada y bloqueos reales.
+# ENVAX POS RC1 — intervención Antigravity
+Objetivo: entregar un prototipo integrado, compilado y probado de principio a fin, sin fingir integraciones externas. Trabajar exclusivamente en local. No push, no PR, no GitHub Actions, no despliegue sin autorización posterior.
+1. Extraer este ZIP a una carpeta nueva. Conservar intacto D:\envax-os-v026-release y sus cambios. Comparar localmente con la rama feat/pos-v027-checkout y recuperar sus modales de cobro/suspensión y documentación, sin sobrescribir los motores acumulados. Si no está disponible, reconstruir los modales.
+2. npm install para generar lockfile (no existe en este paquete); npm ci, npm test, npm run build. Corregir todos los errores TS/React. Registrar versiones y resultados. No reducir pruebas para pasar.
+3. Integrar todas las pantallas y motores: catálogo editable, atributos, variantes, presentaciones, listas, escalas, acuerdos, promociones, clientes, costos, kits, pedidos, faltantes, encargos, domicilios, pagos, créditos, gastos, conciliación, arqueo, documentos, impresión, autorizaciones, recuperación. No duplicar motores ni fuentes de datos. Revisar módulos legacy y evitar que iframe escriba un estado separado. Conservar historial y reglas existentes.
+4. Resolver restricciones de kits en pedidos y costos con snapshots de componentes; comprobar devolución, cancelación, reserva, despacho. Revisar reconocimiento de costo al despacho frente al cobro. No inventar costos.
+5. Conectar autorizaciones a operaciones sensibles; crédito solo propietario. Identidades locales son simulación, no seguridad real. No aceptar foto como acreditación. Pagos externos y fiscal explícitamente simulados. No usar datos reales ni secretos. Mantener cola fiscal sin CUFE ni numeración ficticia. Notas crédito y proveedor real requieren integración posterior.
+6. UI azul/blanco/verde, Nubank, navegación sencilla, modales accesibles, teclado, responsive PC 1440, tablet 768, móvil 390. Checkout con confirmación, sin perder carrito ante error. Reemplazar prompts. Restauración con vista previa, confirmación y respaldo. Evitar cierres falsos. Revisar cierre con conciliación y diferencias justificadas.
+7. Ejecutar Playwright con escenarios de ACCEPTANCE-RC.md; probar recarga, offline, reintento, errores, aislamiento de cajas, impresión HTML y accesibilidad. Verificar service worker con build real. No afirmar impresión física ni DIAN sin evidencia.
+8. Entregar ZIP final local con lockfile, fuente, build dist, pruebas, capturas, logs, lista de defectos y pendientes reales. Reportar resultados exactos y no declarar producción lista. No desplegar.

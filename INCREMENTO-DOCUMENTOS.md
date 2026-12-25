@@ -1,0 +1,2 @@
+# v0.38
+Motor de comprobantes internos no fiscales, idempotencia por venta y tipo, copia histórica de líneas, cola de impresión por terminal con reintentos y estado submitted (no confirma impresión física). No integra UI ni impresora ni DIAN. No calcula impuestos. No usar para facturación fiscal. Integrar mediante import de src/engine/documents.js y transacciones existentes; persistir y autorizar en servidor en producción.

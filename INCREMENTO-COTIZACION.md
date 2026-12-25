@@ -1,0 +1,2 @@
+# v0.37 — Cotización consistente
+Una única cotización por operación en core.sell, core.pay y Payments.sell. Fecha común en pedidos. Rechazo de líneas huérfanas. Prueba de vencimiento promocional durante cobro. 29 suites locales aprobadas y paridad. No modifica GitHub. Pendientes: kits, impuestos, documentos, impresión, UI, migración, concurrencia y seguridad de servidor. No apto para producción. Integrar modales remotos sin sobrescribir. No ejecutar Actions sin autorización.

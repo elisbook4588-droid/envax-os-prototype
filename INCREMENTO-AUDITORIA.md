@@ -1,0 +1,2 @@
+# v0.42 — Auditoría financiera de solo lectura
+Detecta diferencias entre líneas, pagos y saldos de crédito, referencias duplicadas, movimientos huérfanos y discrepancias del total tributario. Las ventas antiguas sin pagos detallados se marcan como no verificables. No corrige ni elimina registros. No es una auditoría contable completa ni una conciliación bancaria. Pendiente interfaz React, conciliación por sesión, pruebas de concurrencia y validación fiscal real.

@@ -1,0 +1,2 @@
+# v0.39 — Desglose tributario preliminar
+Motor informativo para precios COP con impuesto incluido, tarifa explícita por producto en puntos básicos, redondeo por línea con enteros y conservación del total. No clasifica productos fiscalmente, no distingue exento/excluido, no genera factura ni modifica el checkout. Integrar con cotización congelada, documentos y devoluciones tras validar reglas fiscales colombianas y proveedor FE. No asumir tarifas de ejemplo como reales. Pruebas locales únicamente.

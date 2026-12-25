@@ -1,0 +1,2 @@
+# v0.47
+Cola fiscal local explícita e idempotente por venta; estados de simulación nunca equivalen a aceptación DIAN. No asigna numeración fiscal, CUFE, firma ni transmite. Nota crédito bloqueada hasta integrar devoluciones fiscales. Plantillas HTML internas térmica 80 mm y carta, con escape de texto. No envían trabajos a impresora ni confirman impresión. Pendiente integración React, proveedor fiscal, puente local de impresión, configuración real, pruebas físicas y compilación. No se modificó GitHub.

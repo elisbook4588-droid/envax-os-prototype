@@ -1,0 +1,2 @@
+# v0.35 local
+API de maestro saveProduct, variantes por familia y complementos sugeridos. Inventario independiente por raíz, presentaciones vinculadas, códigos únicos al editar, conversión existente bloqueada hasta migración. Stock inicial cero; ajustes por flujo de inventario. No incluye editor React, kits, promociones ni permisos de servidor. No es una validación completa de catálogo histórico. Pruebas locales y paridad aprobadas. No se ejecutan Actions.

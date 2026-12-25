@@ -1,0 +1,2 @@
+# v0.41 — Recuperación local
+Repositorio con copia anterior, validación y comparación optimista del estado leído antes de escribir. Pruebas con almacenamiento simulado: conflicto, cuota, corrupción y recuperación. No es bloqueo atómico entre pestañas; no usar como persistencia financiera multiusuario definitiva. Recuperación expuesta por API, falta interfaz y autorización. React no compilado. El paquete local no incluye package-lock.json; generar y revisar en entorno con dependencias antes de npm ci. No ejecutar GitHub Actions ni publicar.

@@ -1,0 +1,1 @@
+Maestro local de clientes: identificador estable, nombre, tipo, documento único literal, teléfono, segmento y lista. Registro de cambios y selector POS. No valida NIT fiscal ni permisos de servidor; no migra clientes históricos de texto libre. React no compilado. No publicar ni activar Actions; combinar con rama de modales antes de integración.
