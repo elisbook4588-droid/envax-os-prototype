@@ -33,7 +33,7 @@ La app también puede publicarse como sitio estático (`dist/`) en cualquier hos
 | Comando | Qué valida | Resultado esperado |
 |---|---|---|
 | `npx tsc --noEmit` | TypeScript 5.7 strict | exit 0 |
-| `npm test` | Paridad de motores (`public/legacy` ↔ `src/engine`) + 54 suites de regresión | exit 0, `Engine parity OK` |
+| `npm test` | Paridad de motores (`public/legacy` ↔ `src/engine`) + 55 archivos de prueba (`test.js` y 54 suites `*-test.js`) | exit 0, `Engine parity OK` |
 | `npm run build` | TypeScript + compilación Vite 6 | exit 0, `dist/index.html` y `dist/assets/*` |
 | `python tests/e2e-rc2.py --url http://127.0.0.1:4173/ --check-offline --out-dir evidencia/e2e-rc2-final` | Flujo RC2 completo (14 controles) | `PASS E2E RC2` |
 | `python tests/e2e-v1.py --url http://127.0.0.1:4173/ --check-offline --out-dir evidencia/e2e-v1-ext` | Escenarios v1.0 ampliados (13 controles) | `PASS E2E v1.0` |

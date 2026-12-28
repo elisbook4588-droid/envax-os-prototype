@@ -2,15 +2,15 @@
 
 Estados: **Planificada** · **Implementada** (código y UI) · **Probada** (prueba automatizada ejecutada y en verde) · **Bloqueada** (depende de un sistema externo inexistente) · **Pendiente** (trabajo futuro identificado).
 Columnas de verificación separadas: **Simulación** (motor/UI local), **Integración real** (banco, DIAN, backend, sincronización) y **Prueba física** (impresora, lector, dispositivos).
-Evidencia: `npm test` (paridad + 54 suites de motores), E2E RC2 (`tests/e2e-rc2.py`, 14 controles), E2E v1.0 ampliado (`tests/e2e-v1.py`, 13 controles). Logs y capturas en `evidencia/`.
+Evidencia: `npm test` (paridad de motores + 55 archivos de prueba: `test.js` y 54 suites `*-test.js`), E2E RC2 (`tests/e2e-rc2.py`, 14 controles), E2E v1.0 ampliado (`tests/e2e-v1.py`, 15 etapas). Logs y capturas en `evidencia/`.
 
 ## 1. POS y ventas
 
 | Funcionalidad | Estado | Simulación | Integración real | Prueba física | Evidencia |
 |---|---|---|---|---|---|
 | Búsqueda por nombre/código/marca/atributos, atajos F2/F8 | Probada | PASS | N/A | Pendiente (lector de código de barras físico) | E2E RC2; `catalog-desk`, `core` |
-| Catálogo CRUD, atributos, presentaciones compartidas, listas de precios, escalas, acuerdos, promociones, variantes/complementos | Probada (motor + E2E de presentación/lista/kit) | PASS | N/A | N/A | Suites `presentation-history-test`, `shared-presentations-test`, `promotions-test`, `tier-pricing-test`, `variants-complements-test`, `price-snapshot-test`; E2E RC2 paso 4 |
-| Carrito, cantidades, precio congelado al cotizar, cobro rápido | Probada | PASS | N/A | N/A | E2E RC2 pasos 5–7; `checkout-integrity`, `price-snapshot` |
+| Catálogo CRUD, atributos, presentaciones compartidas, listas de precios, escalas, acuerdos, promociones, variantes/complementos | Probada (motor + E2E de presentación/lista/kit) | PASS | N/A | N/A | Suites `presentation-history-test`, `presentation-test`, `promotion-test`, `tier-pricing-test`, `variant-test`, `list-pricing-test`, `customer-pricing-test`, `quote-integrity-test`; E2E RC2 paso 4 |
+| Carrito, cantidades, precio congelado al cotizar, cobro rápido | Probada | PASS | N/A | N/A | E2E RC2 pasos 5–7; `checkout-integrity`, `quote-integrity-test` |
 | Carrito suspendido y recuperación sin diálogos nativos | Probada | PASS | N/A | N/A | E2E RC2 paso 6 (modal accesible, Escape) |
 | Cobro en efectivo con cambio | Probada | PASS | N/A | N/A | E2E RC2 paso 5; E2E v1 pasos 6, 10 |
 | Pagos mixtos (efectivo + transferencia simulada + crédito) | Probada (motor); UI probada con efectivo + Nequi | PASS | Bloqueada (sin banco) | N/A | `payments-test`, `checkout-boundaries-test`; E2E RC2 paso 7 |
@@ -54,7 +54,7 @@ Evidencia: `npm test` (paridad + 54 suites de motores), E2E RC2 (`tests/e2e-rc2.
 
 | Funcionalidad | Estado | Simulación | Integración real | Prueba física | Evidencia |
 |---|---|---|---|---|---|
-| Stock compartido entre productos, presentaciones y kits; sin sobreventa | Probada | PASS | N/A | N/A | `inventory-test`, `shared-presentations-test`, `kit-test` |
+| Stock compartido entre productos, presentaciones y kits; sin sobreventa | Probada | PASS | N/A | N/A | `inventory-test`, `presentation-test`, `kit-test` |
 | Movimientos, transferencias, conteos con aprobación y conteos obsoletos | Probada (motor/legado) | PASS | N/A | N/A | `inventory-test` |
 | Proyección disponible / reservado / pagado pendiente / físico estimado (incluye kits) | Probada | PASS | N/A | N/A | `presentation-history-test`, `kit-order-test`; E2E v1 pasos 3 y 5 |
 | Recepción duplicada rechazada | Probada | PASS | N/A | N/A | `costs-test`, `cost-initial-test` |
@@ -71,7 +71,7 @@ Evidencia: `npm test` (paridad + 54 suites de motores), E2E RC2 (`tests/e2e-rc2.
 | Cuentas por pagar / proveedores / asientos contables (módulos heredados) | Implementada · Probada en motor | PASS | Pendiente | N/A | `ledger-test`, `finance-test`, `supply-test` |
 | Comprobante y remisión internos idempotentes; notas internas | Probada | PASS | N/A | N/A | `documents-test`; E2E RC2 paso 11 (generar comprobante) |
 | Plantillas de impresión 80 mm/carta, vista previa, cola con fallo y reintento | Probada (navegador, HTML) | PASS | N/A | **Pendiente**: POS-90/HP térmica física | E2E RC2 paso 11 (fallo → reintento → enviado simulado) |
-| Solicitud fiscal simulada en cola; nunca se presenta como factura DIAN | Probada como simulación | PASS | **Bloqueada**: sin DIAN/proveedor tecnológico | N/A | `fiscal-test`, `documents-test`; E2E RC2 paso 11 |
+| Solicitud fiscal simulada en cola; nunca se presenta como factura DIAN | Probada como simulación | PASS | **Bloqueada**: sin DIAN/proveedor tecnológico | N/A | `fiscal-print-test`, `documents-test`; E2E RC2 paso 11 |
 | Facturación electrónica DIAN real | Bloqueada | — | Bloqueada | — | D-11 |
 
 ## 6. Respaldo, offline, seguridad y auditoría
@@ -87,6 +87,7 @@ Evidencia: `npm test` (paridad + 54 suites de motores), E2E RC2 (`tests/e2e-rc2.
 | Autorizaciones demo de un solo uso (crédito, devolución, gasto, traslado, cierre, precio) | Probada (local) | PASS | **Bloqueada**: identidad/permisos de servidor | N/A | `authorization-test`, `pos-certification-test`; E2E v1 paso 7 |
 | Auditoría local de eventos (consulta, filtro, últimas 40) | Probada | PASS | N/A | N/A | E2E RC2 paso 11 (“Íntegra” + tipos); `pos-safety-test` |
 | Registro de eventos de domicilio/encargo de pedido | Implementada · Probada por E2E | PASS | N/A | N/A | E2E v1 paso 7b (sin pedido creado); evento en código `pos.order.details` |
+| Dependencias y cadena de herramientas (`npm audit`) | Probada | PASS — 0 vulnerabilidades con Vite 6.4.6 | N/A | N/A | `evidencia/logs/npm-audit.log`, `npm-ci.log`, `build.log` (D-17) |
 
 ## 7. Experiencia, accesibilidad y dispositivos
 
