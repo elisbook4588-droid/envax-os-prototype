@@ -5,9 +5,11 @@ import {Badge, EmptyState, fmt} from './components/ui';
 export function OrderDesk({
   state: s,
   act,
+  activeActor,
 }: {
   state: any;
   act: (fn: (v: any) => void | string) => boolean;
+  activeActor: string;
 }) {
   const G = globalThis as any;
   const P = G.PosIntegrated;
@@ -26,7 +28,9 @@ export function OrderDesk({
   const [parts, setParts] = useState<any[]>([{method: 'Efectivo', amount: 0}]);
   const [received, setReceived] = useState(0);
   const [approved, setApproved] = useState(false);
+  const [creditReason, setCreditReason] = useState('');
   const [reason, setReason] = useState('');
+  const activeUser = (s.demoUsers || []).find((u: any) => u.id === activeActor);
 
   const orders = s.posOrders || [];
   const o = orders.find((x: any) => x.id === id);
@@ -70,12 +74,12 @@ export function OrderDesk({
 
         <h3>Cantidades solicitadas</h3>
         {s.products
-          .filter((p: any) => !p.kit)
           .slice()
           .sort((a: any, b: any) => a.id - b.id)
           .map((p: any) => (
             <label className="field" key={p.id}>
-              {p.name} · Disponible {G.Envax.available(s, p.id)}
+              {p.name}
+              {p.kit ? ' [Kit]' : ''} · Disponible {G.Envax.available(s, p.id)}
               <input
                 type="number"
                 min="0"
@@ -85,7 +89,8 @@ export function OrderDesk({
             </label>
           ))}
         <p className="muted small-text">
-          Nota: los kits se reservan por componentes; la reserva directa de kits sigue bloqueada hasta habilitar snapshot de costos.
+          Los kits se reservan por sus componentes (snapshot histórico) y compiten por stock con los productos individuales. Si un faltante
+          no está autorizado por el cliente, la reserva se rechaza completa sin descontar inventario.
         </p>
 
         <label className="check-row">
@@ -134,6 +139,14 @@ export function OrderDesk({
           className="primary"
           onClick={() => {
             const ok = act((v) => {
+              const charge = Number(shippingCharge) || 0;
+              const cost = Number(shippingCost) || 0;
+              const advance = Number(shippingAdvance) || 0;
+              if (![charge, cost, advance].every((n) => Number.isSafeInteger(n) && n >= 0)) {
+                throw Error('Valores de domicilio inválidos');
+              }
+              if (advance > cost) throw Error('El anticipo de domicilio no puede superar el costo real');
+              if (isBackorder && !etaDate) throw Error('El encargo requiere fecha estimada de entrega');
               const created = P.create(
                 v,
                 customer,
@@ -145,15 +158,24 @@ export function OrderDesk({
               );
               const targetOrder = v.posOrders.find((x: any) => x.id === created.id);
               if (targetOrder) {
-                const charge = Number(shippingCharge) || 0;
-                const cost = Number(shippingCost) || 0;
-                const advance = Number(shippingAdvance) || 0;
                 if (charge || cost || advance) {
-                  if (advance > cost) throw Error('El anticipo de domicilio no puede superar el costo real');
                   targetOrder.delivery = {charge, cost, advance, responsible: shippingOwner};
                 }
                 if (isBackorder) {
-                  targetOrder.backorder = {enabled: true, estimatedDate: etaDate || null};
+                  targetOrder.backorder = {enabled: true, estimatedDate: etaDate};
+                }
+                if (targetOrder.delivery || targetOrder.backorder) {
+                  v.events.push({
+                    type: 'pos.order.details',
+                    at: new Date().toISOString(),
+                    data: {
+                      orderId: created.id,
+                      delivery: targetOrder.delivery || null,
+                      backorder: targetOrder.backorder || null,
+                      operator: v.operator || null,
+                      actor: activeActor,
+                    },
+                  });
                 }
               }
               return `Pedido #${created.id} reservado (${created.status}).`;
@@ -290,22 +312,53 @@ export function OrderDesk({
                   Efectivo recibido
                   <input type="number" min="0" value={received} onChange={(e) => setReceived(Number(e.target.value))} />
                 </label>
-                {parts.some((p) => p.method === 'Crédito ENVAX') && (
-                  <label className="check-row">
-                    <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
-                    Autorización simulada del propietario
-                  </label>
+                {parts.some((p) => p.method === 'Crédito ENVAX' && p.amount > 0) && (
+                  <div className="payment-card">
+                    <label className="check-row">
+                      <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
+                      Autorización de crédito (rol activo: {activeUser?.name || activeActor}; requiere Propietario)
+                    </label>
+                    <label className="field">
+                      Motivo autorización
+                      <input
+                        value={creditReason}
+                        onChange={(e) => setCreditReason(e.target.value)}
+                        placeholder="Ej: Cupo aprobado cliente frecuente"
+                      />
+                    </label>
+                  </div>
                 )}
                 <div className="btn-row">
                   <button
                     type="button"
                     className="primary"
-                    onClick={() =>
-                      act((v) => {
-                        const sale = P.settle(v, id, parts, approved, received);
+                    onClick={() => {
+                      const ok = act((v) => {
+                        const usesCredit = parts.some((p) => p.method === 'Crédito ENVAX' && p.amount > 0);
+                        let sale: any;
+                        if (usesCredit) {
+                          if (!approved) throw Error('Crédito requiere autorización explícita del propietario');
+                          const target = `sale:${v.sales.length + 1}`;
+                          const tok = G.PosAuthorization.approve(
+                            v,
+                            activeActor,
+                            'credit',
+                            target,
+                            creditReason.trim() || 'Crédito en pedido autorizado en caja',
+                          );
+                          sale = G.PosAuthorization.execute(v, tok.id, 'credit', target, (d: any) =>
+                            P.settle(d, id, parts, true, received),
+                          );
+                        } else {
+                          sale = P.settle(v, id, parts, false, received);
+                        }
                         return `Pedido #${id} liquidado (Venta #${sale.id}).`;
-                      })
-                    }
+                      });
+                      if (ok) {
+                        setApproved(false);
+                        setCreditReason('');
+                      }
+                    }}
                   >
                     Liquidar pedido
                   </button>

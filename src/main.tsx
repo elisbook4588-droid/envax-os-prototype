@@ -163,6 +163,7 @@ function App() {
   const [parkLabel, setParkLabel] = useState('');
   const [parkError, setParkError] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
+  const checkoutKeyRef = useRef('');
 
   useEffect(() => {
     const onUp = () => setOnline(true);
@@ -246,6 +247,7 @@ function App() {
     if (parts.length === 1 && parts[0].amount === 0) {
       setParts([{method: parts[0].method, amount: total, reference: parts[0].reference, verified: parts[0].verified}]);
     }
+    checkoutKeyRef.current = `pos-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     setCheckoutOpen(true);
   }
 
@@ -264,15 +266,16 @@ function App() {
         const target = `sale:${v.sales.length + 1}`;
         const tok = G.PosAuthorization.approve(v, activeActor, 'credit', target, reason);
         saleResult = G.PosAuthorization.execute(v, tok.id, 'credit', target, (d: any) =>
-          G.Transaction.checkout(d, parts, customer, true, receivedVal),
+          G.Transaction.checkout(d, parts, customer, true, receivedVal, checkoutKeyRef.current),
         );
       } else {
-        saleResult = G.Transaction.checkout(v, parts, customer, false, receivedVal);
+        saleResult = G.Transaction.checkout(v, parts, customer, false, receivedVal, checkoutKeyRef.current);
       }
 
       G.PosComplete.sync(v);
       repository.save(v, snapshot.raw);
       setS(v);
+      checkoutKeyRef.current = '';
       setParts([{method: 'Efectivo', amount: 0}]);
       setAmount('');
       setApproved(false);
@@ -336,7 +339,7 @@ function App() {
           <strong>
             ENVAX <span>OS</span>
           </strong>
-          <Badge tone="info">v0.51 RC2</Badge>
+          <Badge tone="info">v1.0 RC1</Badge>
         </div>
 
         <div className="header-controls">
@@ -752,7 +755,7 @@ function App() {
           )}
 
           {page === 'Tesorería y devoluciones' && <CashDesk state={s} act={act} />}
-          {page === 'Pedidos' && <OrderDesk state={s} act={act} />}
+          {page === 'Pedidos' && <OrderDesk state={s} act={act} activeActor={activeActor} />}
           {page === 'Historial y tickets' && <SaleHistory state={s} />}
           {page === 'Control y documentos' && <ControlDesk state={s} act={act} />}
           {page === 'Inventario y respaldo' && (

@@ -52,7 +52,7 @@ def run(url: str, out_dir: Path, check_offline: bool) -> None:
         print("[1/14] Loading", url)
         resp = page.goto(url, wait_until="networkidle")
         assert resp is not None and resp.status == 200
-        assert "v0.51 RC2" in page.title(), f"Unexpected title: {page.title()}"
+        assert "v1.0 RC1" in page.title(), f"Unexpected title: {page.title()}"
         assert_no_overflow(page, "initial-1440")
         page.screenshot(path=str(out_dir / "01-desktop-pos-initial.png"), full_page=True)
 

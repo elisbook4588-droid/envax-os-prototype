@@ -53,6 +53,9 @@ export function CatalogDesk({
   const [recvQty, setRecvQty] = useState('10');
   const [recvTotal, setRecvTotal] = useState('');
   const [recvRef, setRecvRef] = useState('');
+  const [initProd, setInitProd] = useState(String(s.products.find((p: any) => !p.kit)?.id || 1));
+  const [initTotal, setInitTotal] = useState('');
+  const [initRef, setInitRef] = useState('');
   const [taxRateProd, setTaxRateProd] = useState(String(s.products[0]?.id || 1));
   const [taxRateBps, setTaxRateBps] = useState('1900');
 
@@ -487,6 +490,46 @@ export function CatalogDesk({
             >
               Registrar recepción valorada
             </button>
+            <h3>Valorar inventario inicial sin costo</h3>
+            <p className="muted small-text">
+              Solo aplica a productos con stock físico y sin valoración registrada. El total lo declara el usuario; el sistema no estima costos.
+            </p>
+            <div className="two-col">
+              <label className="field">
+                Producto con stock inicial
+                <select value={initProd} onChange={(e) => setInitProd(e.target.value)}>
+                  {baseProducts.map((p: any) => (
+                    <option key={p.id} value={String(p.id)}>
+                      #{p.id} · {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                Valor total declarado (COP)
+                <input type="number" min="1" step="1" value={initTotal} onChange={(e) => setInitTotal(e.target.value)} />
+              </label>
+            </div>
+            <label className="field">
+              Referencia única de valoración
+              <input value={initRef} onChange={(e) => setInitRef(e.target.value)} placeholder="Ej: ACTA-INV-001" />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                const ok = act((v) => {
+                  const rec = g.PosCosts.valueInitial(v, Number(initProd), Number(initTotal), initRef);
+                  return `Valoración inicial registrada: ${rec.units} u. · ${fmt(rec.total)} (${rec.reference}).`;
+                });
+                if (ok) {
+                  setInitTotal('');
+                  setInitRef('');
+                }
+              }}
+            >
+              Registrar valoración inicial
+            </button>
+
             <h3>Recepciones recientes</h3>
             {(s.costReceipts || []).slice(-6).reverse().map((r: any, i: number) => (
               <div className="line-row" key={i}>
@@ -515,7 +558,7 @@ export function CatalogDesk({
               Activar seguimiento de costo promedio en checkout
             </label>
             <p className="muted small-text">
-              Nota: con seguimiento activo, la venta de kits queda bloqueada explícitamente hasta habilitar valoración por componente.
+              Nota: con seguimiento activo, cada venta (incluidos kits) captura el costo promedio de los componentes. Si un producto o componente no tiene valoración registrada, el costo queda pendiente y no se inventa.
             </p>
             <h3>Tarifa tributaria informativa (bps)</h3>
             <p className="muted small-text">No emite factura DIAN. 1900 bps = 19%, 0 bps = exento/no responsable.</p>
@@ -582,7 +625,7 @@ export function CatalogDesk({
         <section className="panel">
           <h2>Crear kit / combo</h2>
           <p className="muted small-text">
-            Los kits compiten en tiempo real por el stock de sus componentes y guardan <code>kitSnapshot</code> al venderse. Por integridad, los pedidos con reserva y el costeo automático de kits están bloqueados explícitamente hasta validación contable.
+            Los kits compiten en tiempo real por el stock de sus componentes y guardan <code>kitSnapshot</code> al venderse o reservarse en pedidos. Con seguimiento de costos activo, la salida valora cada componente por su costo promedio; si algún componente no tiene valoración registrada, el costo queda pendiente y no se inventa.
           </p>
           <div className="two-col">
             <label className="field">

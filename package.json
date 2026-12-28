@@ -1,6 +1,6 @@
 {
   "name": "envax-os-prototype",
-  "version": "0.51.0-rc.2",
+  "version": "1.0.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {
