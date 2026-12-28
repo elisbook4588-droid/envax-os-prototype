@@ -1,10 +1,26 @@
-# ENVAX POS RC1 — intervención Antigravity
-Objetivo: entregar un prototipo integrado, compilado y probado de principio a fin, sin fingir integraciones externas. Trabajar exclusivamente en local. No push, no PR, no GitHub Actions, no despliegue sin autorización posterior.
-1. Extraer este ZIP a una carpeta nueva. Conservar intacto D:\envax-os-v026-release y sus cambios. Comparar localmente con la rama feat/pos-v027-checkout y recuperar sus modales de cobro/suspensión y documentación, sin sobrescribir los motores acumulados. Si no está disponible, reconstruir los modales.
-2. npm install para generar lockfile (no existe en este paquete); npm ci, npm test, npm run build. Corregir todos los errores TS/React. Registrar versiones y resultados. No reducir pruebas para pasar.
-3. Integrar todas las pantallas y motores: catálogo editable, atributos, variantes, presentaciones, listas, escalas, acuerdos, promociones, clientes, costos, kits, pedidos, faltantes, encargos, domicilios, pagos, créditos, gastos, conciliación, arqueo, documentos, impresión, autorizaciones, recuperación. No duplicar motores ni fuentes de datos. Revisar módulos legacy y evitar que iframe escriba un estado separado. Conservar historial y reglas existentes.
-4. Resolver restricciones de kits en pedidos y costos con snapshots de componentes; comprobar devolución, cancelación, reserva, despacho. Revisar reconocimiento de costo al despacho frente al cobro. No inventar costos.
-5. Conectar autorizaciones a operaciones sensibles; crédito solo propietario. Identidades locales son simulación, no seguridad real. No aceptar foto como acreditación. Pagos externos y fiscal explícitamente simulados. No usar datos reales ni secretos. Mantener cola fiscal sin CUFE ni numeración ficticia. Notas crédito y proveedor real requieren integración posterior.
-6. UI azul/blanco/verde, Nubank, navegación sencilla, modales accesibles, teclado, responsive PC 1440, tablet 768, móvil 390. Checkout con confirmación, sin perder carrito ante error. Reemplazar prompts. Restauración con vista previa, confirmación y respaldo. Evitar cierres falsos. Revisar cierre con conciliación y diferencias justificadas.
-7. Ejecutar Playwright con escenarios de ACCEPTANCE-RC.md; probar recarga, offline, reintento, errores, aislamiento de cajas, impresión HTML y accesibilidad. Verificar service worker con build real. No afirmar impresión física ni DIAN sin evidencia.
-8. Entregar ZIP final local con lockfile, fuente, build dist, pruebas, capturas, logs, lista de defectos y pendientes reales. Reportar resultados exactos y no declarar producción lista. No desplegar.
+# ENVAX OS POS — Reglas permanentes del checkout
+
+## Fuente y alcance
+- Fuente oficial inicial: este repositorio, `main` en `c665916` (`0.51.0-rc.2`). El trabajo de consolidación RC071 se hace en `integration/rc071-audit`.
+- RC071 es referencia ZIP de solo lectura. No reemplazar el árbol completo ni mezclar Minicrm, ERP Bridge o el prototipo Python/SQLite sin decisión explícita.
+- Es un prototipo público de datos ficticios: no hay backend, autenticación de servidor, banco ni DIAN. No usar datos, credenciales ni dinero reales; no presentar simulaciones como integraciones.
+
+## Arquitectura
+- Stack: React 19, TypeScript 5.7 strict, Vite 6. Backend objetivo futuro: Laravel/PostgreSQL; no añadir servicios externos sin aprobación.
+- Fuente canónica de motores: `public/legacy/*.js`. No editar `src/engine/*.js` directamente; después de cambiar motor, correr `node scripts/sync-engine.cjs` y comprobar paridad con `npm test`.
+- El estado actual es local (`localStorage`) y no es seguro para concurrencia multiusuario. La identidad/autorización del navegador es de demostración.
+- No borrar ni sustituir flujos existentes sin comparar comportamiento y pruebas.
+
+## Verificación y publicación
+- `package-lock.json` ya existe. Para instalación reproducible usar `npm ci`.
+- Antes de integrar cambios: `npm test`, `npx tsc --noEmit`, `npm run build`; para UI, rutas o PWA, ejecutar `python tests/e2e-rc2.py --url <URL> --check-offline` cuando Playwright esté disponible. Registrar los bloqueos literalmente y no declarar un E2E aprobado si no corrió.
+- No publicar, hacer push, abrir PR ni desplegar sin autorización explícita. No hacer force-push ni modificar `main` durante esta consolidación.
+- Documentar versión/commit, comandos, resultados, limitaciones y evidencia. No incluir attribution de IA en commits.
+
+## Documentación vigente de este checkout
+- `README.md`
+- `ACCEPTANCE-RC.md`
+- `ARQUITECTURA-v025.md` (referencia histórica)
+- `AVANCES-v026.md` (referencia histórica)
+- `MIGRACION.md` (historial; no describe por sí sola el RC actual)
+- `RC071-COMPARATIVE-AUDIT.md` (matriz y decisiones de consolidación)
