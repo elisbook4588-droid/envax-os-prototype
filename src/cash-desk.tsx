@@ -39,6 +39,10 @@ export function CashDesk({
       reconcile = null;
     }
   }
+  const ledgerOk =
+    !!reconcile &&
+    reconcile.ledgerDifference === 0 &&
+    reconcile.issues.every((i: string) => i === 'Diferencia de efectivo físico en cierre');
 
   return (
     <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
@@ -65,8 +69,8 @@ export function CashDesk({
             <small>Conciliación libro</small>
             <strong className="tabular">{reconcile ? fmt(reconcile.reconstructed) : '—'}</strong>
             {reconcile && (
-              <Badge tone={reconcile.ok ? 'success' : 'danger'}>
-                {reconcile.ok ? 'Conciliada' : `Dif: ${fmt(reconcile.ledgerDifference)}`}
+              <Badge tone={ledgerOk ? 'success' : 'danger'}>
+                {ledgerOk ? 'Conciliada' : `Dif libro: ${fmt(reconcile.ledgerDifference)}`}
               </Badge>
             )}
           </div>
