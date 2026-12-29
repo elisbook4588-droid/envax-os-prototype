@@ -43,8 +43,11 @@ import {SafetyDesk} from './safety-desk';
 import {OrderDesk, SaleHistory} from './order-desk';
 import {CashDesk} from './cash-desk';
 import {Badge, EmptyState, Modal, NoticeBanner, fmt} from './components/ui';
+import {createCoreApi, type CoreUser} from './core-api';
 import './style.css';
 import './design.css';
+
+const CORE_LOGIN_URL = (import.meta.env.VITE_ENVAX_CORE_API_TARGET || 'http://127.0.0.1:18000').replace(/\/$/, '');
 
 type Product = {
   id: number;
@@ -155,6 +158,8 @@ function App() {
   const [activeActor, setActiveActor] = useState('owner-demo');
   const [operator, setOperator] = useState('Ana');
   const [online, setOnline] = useState(() => navigator.onLine);
+  const [coreSession, setCoreSession] = useState<CoreUser | null | undefined>(undefined);
+  const [coreUnavailable, setCoreUnavailable] = useState(false);
 
   // Modals (zero window.prompt / window.alert!)
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -173,6 +178,28 @@ function App() {
     return () => {
       window.removeEventListener('online', onUp);
       window.removeEventListener('offline', onDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const api = createCoreApi();
+    const checkCoreSession = () => {
+      api.session().then((user) => {
+        if (!active) return;
+        setCoreSession(user);
+        setCoreUnavailable(false);
+      }).catch(() => {
+        if (!active) return;
+        setCoreUnavailable(true);
+      });
+    };
+
+    checkCoreSession();
+    window.addEventListener('focus', checkCoreSession);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', checkCoreSession);
     };
   }, []);
 
@@ -348,6 +375,20 @@ function App() {
               {online ? <Wifi size={12} /> : <WifiOff size={12} />}
               {online ? 'En línea' : 'Sin red (local)'}
             </Badge>
+            <Badge tone={coreSession ? 'success' : coreUnavailable ? 'warning' : 'neutral'}>
+              {coreSession
+                ? `Core: ${coreSession.name}`
+                : coreUnavailable
+                  ? 'Core no disponible'
+                  : coreSession === null
+                    ? 'Core: sin sesión'
+                    : 'Core: comprobando'}
+            </Badge>
+            {!coreSession && !coreUnavailable && coreSession !== undefined && (
+              <a className="core-login-link" href={`${CORE_LOGIN_URL}/login`} target="_blank" rel="noreferrer">
+                Ingresar a Core
+              </a>
+            )}
             <Badge tone={s.cash && !s.cash.closed ? 'success' : 'neutral'}>
               {s.cash && !s.cash.closed ? 'Caja abierta' : 'Caja cerrada'}
             </Badge>

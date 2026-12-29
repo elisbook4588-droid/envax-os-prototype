@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node scripts/check-engine.cjs && node scripts/regression.cjs",
+    "test": "node scripts/check-engine.cjs && node scripts/regression.cjs && node --experimental-strip-types scripts/core-api.test.mjs",
     "prebuild": "node scripts/sync-engine.cjs",
     "predev": "node scripts/sync-engine.cjs"
   },
