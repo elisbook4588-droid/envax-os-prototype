@@ -193,6 +193,7 @@ function App() {
   // Modals (zero window.prompt / window.alert!)
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
+  const [coreQuoteTotal, setCoreQuoteTotal] = useState<number | null>(null);
   const [parkOpen, setParkOpen] = useState(false);
   const [parkLabel, setParkLabel] = useState('');
   const [parkError, setParkError] = useState('');
@@ -311,6 +312,7 @@ function App() {
 
   function openCheckout() {
     setCheckoutError('');
+    setCoreQuoteTotal(null);
     if (!s.cash || s.cash.closed) {
       setNotice('Abra la caja antes de cobrar.');
       go('Caja básica');
@@ -334,6 +336,7 @@ function App() {
     try {
       const snapshot = repository.snapshot();
       const v = structuredClone(snapshot.state) as any;
+      const corePriceOverrides = new Map<number, Product>();
       const receivedVal = cash > 0 ? money() : 0;
 
       if (coreSession) {
@@ -346,18 +349,36 @@ function App() {
         if (cartProducts.some((product) => !product.coreSku)) throw Error('Hay productos sin SKU vinculado a Core.');
         const api = createCoreApi();
         const coreCustomer = await api.customerByNumber(selectedCustomer.coreCustomerNumber);
-        const coreLines = await Promise.all(cartProducts.map(async (product) => {
+        const quotedLines = await Promise.all(cartProducts.map(async (product) => {
           const coreProduct = await api.productBySku(product.coreSku!);
-          return {product_id: coreProduct.id, quantity: s.cart[product.id], unit_price: product.price};
+          const quote = await api.quoteProductPrice(product.coreSku!, s.cart[product.id], 'COP');
+          return {product_id: coreProduct.id, localProductId: product.id, quantity: s.cart[product.id], quote};
         }));
+        const coreTotal = quotedLines.reduce((sum, line) => sum + line.quote.line_total, 0);
+        if (coreTotal !== (coreQuoteTotal ?? total)) {
+          setCoreQuoteTotal(coreTotal);
+          setParts([{method: 'Efectivo', amount: coreTotal}]);
+          setCheckoutError('Core recalculó el precio. Revisá el total actualizado y confirmá otra vez.');
+          return;
+        }
+        for (const line of quotedLines) {
+          const localProduct = v.products.find((product: Product) => product.id === line.localProductId);
+          if (!localProduct) throw Error('El producto local vinculado desapareció antes de registrar la venta.');
+          corePriceOverrides.set(localProduct.id, structuredClone(localProduct));
+          localProduct.price = line.quote.unit_price;
+          delete localProduct.tiers;
+          delete localProduct.customerPrices;
+          delete localProduct.listPrices;
+          delete localProduct.promotions;
+        }
         const coreSale = await api.captureCashSale({
           cash_session_id: s.cash.coreSessionId,
           customer_id: coreCustomer.id,
           currency: 'COP',
-          lines: coreLines,
-          payments: [{method: 'cash', amount: total}],
+          lines: quotedLines.map(({product_id, quantity}) => ({product_id, quantity})),
+          payments: [{method: 'cash', amount: coreTotal}],
         }, checkoutKeyRef.current);
-        if (coreSale.status !== 'completed' || coreSale.total_amount !== total) {
+        if (coreSale.status !== 'completed' || coreSale.total_amount !== coreTotal) {
           throw Error('Core devolvió una venta no confirmada o con total distinto; no se guardó el estado local.');
         }
         setNotice(`Venta Core ${coreSale.sale_number} registrada (FICTICIA / local). Efectivo; no hubo pago bancario.`);
@@ -376,6 +397,10 @@ function App() {
       }
 
       G.PosComplete.sync(v);
+      for (const [productId, originalProduct] of corePriceOverrides) {
+        const index = v.products.findIndex((product: Product) => product.id === productId);
+        if (index >= 0) v.products[index] = originalProduct;
+      }
       repository.save(v, snapshot.raw);
       setS(v);
       checkoutKeyRef.current = '';
@@ -385,6 +410,7 @@ function App() {
       setApprovalReason('');
       setCustomer('');
       setCheckoutOpen(false);
+      setCoreQuoteTotal(null);
       if (!coreSession) setNotice(`Venta demo #${saleResult.id} registrada localmente. Cambio: ${fmt(saleResult.change || 0)}`);
     } catch (e) {
       setCheckoutError(e instanceof Error ? e.message : String(e));
@@ -935,17 +961,17 @@ function App() {
       <Modal
         open={checkoutOpen}
         title="Confirmar cobro"
-        subtitle={`Total ${fmt(total)} · ${customer ? `Cliente: ${customer}` : 'Consumidor final'} · Rol: ${activeUserObj?.name || activeActor}`}
-        onClose={() => setCheckoutOpen(false)}
+        subtitle={`Total ${fmt(coreQuoteTotal ?? total)} · ${customer ? `Cliente: ${customer}` : 'Consumidor final'} · Rol: ${activeUserObj?.name || activeActor}`}
+        onClose={() => { setCheckoutOpen(false); setCoreQuoteTotal(null); }}
         footer={
           <>
-            <button type="button" onClick={() => setCheckoutOpen(false)}>
+            <button type="button" onClick={() => { setCheckoutOpen(false); setCoreQuoteTotal(null); }}>
               Cancelar (conserva carrito)
             </button>
             <button
               type="button"
               className="success"
-              disabled={!total || paid !== total}
+              disabled={!total || paid !== (coreQuoteTotal ?? total)}
               onClick={confirmCheckout}
             >
               Confirmar venta
@@ -956,7 +982,7 @@ function App() {
         {checkoutError && <NoticeBanner tone="danger" message={checkoutError} />}
         <div className="total-box">
           <span>Total a pagar</span>
-          <strong>{fmt(total)}</strong>
+          <strong>{fmt(coreQuoteTotal ?? total)}</strong>
         </div>
 
         {parts.map((p, i) => (

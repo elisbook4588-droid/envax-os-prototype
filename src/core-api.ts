@@ -14,11 +14,12 @@ export type CoreProduct = {
 };
 
 export type CoreCustomer = {id: number; customer_number: string; name: string};
+export type CorePriceQuote = {price_tier_id: number; minimum_quantity: number; unit_price: number; quantity: number; line_total: number; currency: string};
 export type CoreSaleInput = {
   cash_session_id: number;
   customer_id: number;
   currency: string;
-  lines: {product_id: number; quantity: number; unit_price: number}[];
+  lines: {product_id: number; quantity: number}[];
   payments: {method: 'cash'; amount: number}[];
 };
 
@@ -131,6 +132,22 @@ export function createCoreApi(fetcher: typeof fetch = fetch, baseUrl = '/api/v1'
         throw new CoreApiError(502, 'Core API returned an invalid customer payload.');
       }
       return body.customer;
+    },
+
+    async quoteProductPrice(sku: string, quantity: number, currency = 'COP'): Promise<CorePriceQuote> {
+      const normalizedSku = sku.trim();
+      if (!normalizedSku || !Number.isFinite(quantity) || quantity <= 0) throw new CoreApiError(422, 'SKU and positive quantity are required.');
+      const query = new URLSearchParams({quantity: String(quantity), currency});
+      const body = await getJson<{success: true; sku: string} & CorePriceQuote>(
+        `/pricing/products/${encodeURIComponent(normalizedSku)}/quote?${query.toString()}`,
+      );
+      if (body.sku !== normalizedSku || !Number.isFinite(body.unit_price) || !Number.isFinite(body.line_total)) {
+        throw new CoreApiError(502, 'Core API returned an invalid price quote.');
+      }
+      return {
+        price_tier_id: body.price_tier_id, minimum_quantity: body.minimum_quantity,
+        unit_price: body.unit_price, quantity: body.quantity, line_total: body.line_total, currency: body.currency,
+      };
     },
 
     async openCashSession(openingAmount: number, idempotencyKey: string): Promise<{session_id: number; status: string; expected_amount: number}> {

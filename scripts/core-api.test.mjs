@@ -60,7 +60,7 @@ const mutationApi = createCoreApi(async (url, init) => {
 assert.deepEqual(await mutationApi.openCashSession(50000, 'cash-open-1'), {session_id: 12, status: 'open', expected_amount: 50000});
 assert.deepEqual(await mutationApi.captureCashSale({
   cash_session_id: 12, customer_id: 9, currency: 'COP',
-  lines: [{product_id: 77, quantity: 2, unit_price: 4500}],
+  lines: [{product_id: 77, quantity: 2}],
   payments: [{method: 'cash', amount: 9000}],
 }, 'sale-1'), {sale_id: 88, sale_number: 'ENVAX-88', status: 'completed', total_amount: 9000});
 assert.equal(mutationCalls[0].url, '/api/v1/cash/sessions/open');
@@ -68,7 +68,13 @@ assert.equal(mutationCalls[0].init.headers['Idempotency-Key'], 'cash-open-1');
 assert.equal(mutationCalls[0].init.credentials, 'include');
 assert.equal(mutationCalls[1].url, '/api/v1/sales');
 assert.equal(mutationCalls[1].init.headers['Idempotency-Key'], 'sale-1');
-assert.equal(mutationCalls[1].init.body.includes('4500'), true);
+assert.equal(mutationCalls[1].init.body.includes('unit_price'), false);
+
+const priceQuoteApi = createCoreApi(async (url) => {
+  assert.equal(url, '/api/v1/pricing/products/ENVAX-LOCAL-VASO-7OZ/quote?quantity=200&currency=COP');
+  return Response.json({success: true, sku: 'ENVAX-LOCAL-VASO-7OZ', quantity: 200, unit_price: 195, line_total: 39000, currency: 'COP', minimum_quantity: 200, price_tier_id: 3});
+});
+assert.equal((await priceQuoteApi.quoteProductPrice('ENVAX-LOCAL-VASO-7OZ', 200)).line_total, 39000);
 
 const customerApi = createCoreApi(async (url) => {
   assert.equal(url, '/api/v1/crm/customers/ENVAX-LOCAL-001');
