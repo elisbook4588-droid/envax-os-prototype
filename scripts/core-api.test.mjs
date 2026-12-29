@@ -49,3 +49,29 @@ await assert.rejects(() => missingProduct.productBySku('MISSING'), (error) =>
 );
 
 process.stdout.write('core API product and stock contracts PASS\n');
+
+const mutationCalls = [];
+const mutationApi = createCoreApi(async (url, init) => {
+  mutationCalls.push({url, init});
+  return url.endsWith('/cash/sessions/open')
+    ? Response.json({success: true, session_id: 12, status: 'open', expected_amount: 50000}, {status: 201})
+    : Response.json({success: true, sale_id: 88, sale_number: 'ENVAX-88', status: 'completed', total_amount: 9000}, {status: 201});
+});
+assert.deepEqual(await mutationApi.openCashSession(50000, 'cash-open-1'), {session_id: 12, status: 'open', expected_amount: 50000});
+assert.deepEqual(await mutationApi.captureCashSale({
+  cash_session_id: 12, customer_id: 9, currency: 'COP',
+  lines: [{product_id: 77, quantity: 2, unit_price: 4500}],
+  payments: [{method: 'cash', amount: 9000}],
+}, 'sale-1'), {sale_id: 88, sale_number: 'ENVAX-88', status: 'completed', total_amount: 9000});
+assert.equal(mutationCalls[0].url, '/api/v1/cash/sessions/open');
+assert.equal(mutationCalls[0].init.headers['Idempotency-Key'], 'cash-open-1');
+assert.equal(mutationCalls[0].init.credentials, 'include');
+assert.equal(mutationCalls[1].url, '/api/v1/sales');
+assert.equal(mutationCalls[1].init.headers['Idempotency-Key'], 'sale-1');
+assert.equal(mutationCalls[1].init.body.includes('4500'), true);
+
+const customerApi = createCoreApi(async (url) => {
+  assert.equal(url, '/api/v1/crm/customers/ENVAX-LOCAL-001');
+  return Response.json({success: true, customer: {id: 9, customer_number: 'ENVAX-LOCAL-001', name: 'Fixture'}});
+});
+assert.deepEqual(await customerApi.customerByNumber('ENVAX-LOCAL-001'), {id: 9, customer_number: 'ENVAX-LOCAL-001', name: 'Fixture'});

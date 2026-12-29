@@ -504,6 +504,38 @@ label.field {
   padding-left: 38px;
 }
 
+.core-product-lookup {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.core-product-lookup-row {
+  display: flex;
+  gap: 8px;
+}
+
+.core-product-lookup-row input {
+  min-width: 0;
+  flex: 1;
+}
+
+.core-product-lookup-result,
+.core-product-lookup-error {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.core-product-lookup-result {
+  color: var(--success);
+}
+
+.core-product-lookup-error {
+  color: var(--danger);
+}
+
 /* Rows / Lines */
 .line-row {
   display: flex;

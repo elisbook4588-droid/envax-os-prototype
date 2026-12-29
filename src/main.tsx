@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {createRoot} from 'react-dom/client';
 import {
   ShoppingCart,
@@ -43,7 +43,7 @@ import {SafetyDesk} from './safety-desk';
 import {OrderDesk, SaleHistory} from './order-desk';
 import {CashDesk} from './cash-desk';
 import {Badge, EmptyState, Modal, NoticeBanner, fmt} from './components/ui';
-import {createCoreApi, type CoreUser} from './core-api';
+import {createCoreApi, type CoreProduct, type CoreUser} from './core-api';
 import './style.css';
 import './design.css';
 
@@ -63,6 +63,7 @@ type Product = {
   kit?: {id: number; qty: number}[];
   stockRoot?: number | null;
   stockFactor?: number;
+  coreSku?: string;
 };
 
 type Customer = {
@@ -74,6 +75,7 @@ type Customer = {
   taxId: string;
   phone: string;
   active: boolean;
+  coreCustomerNumber?: string;
 };
 
 type DemoUser = {id: string; name: string; role: 'owner' | 'supervisor' | 'cashier'; active: boolean};
@@ -84,7 +86,7 @@ type State = {
   customers?: Customer[];
   products: Product[];
   cart: Record<number, number>;
-  cash: {base: number; total: number; closed: boolean; sessionId?: number} | null;
+  cash: {base: number; total: number; closed: boolean; sessionId?: number; coreSessionId?: number} | null;
   sales: unknown[];
   events: unknown[];
   parked?: {id: number; label: string; register: string; cart: Record<number, number>}[];
@@ -106,12 +108,35 @@ const repository = createLocalRepository<State>(
   () => {
     const base = E.initial() as State;
     base.demoUsers = DEFAULT_DEMO_USERS;
+    base.products.push({
+      id: 99, name: 'Vaso 7 oz integración (FICTICIO)', price: 4500, stock: 25,
+      barcode: 'ENVAXLOCAL0001', presentation: 'Unidad', coreSku: 'ENVAX-LOCAL-VASO-7OZ',
+    });
+    base.customers = [{
+      id: 'ENVAX-LOCAL-001', name: 'Cliente de integración (FICTICIO)', kind: 'person',
+      segment: 'general', priceList: '', taxId: '', phone: '', active: true,
+      coreCustomerNumber: 'ENVAX-LOCAL-001',
+    }];
     return base;
   },
   (value) => {
     const validated = G.PosSafety.validate(value) as State;
     if (!Array.isArray(validated.demoUsers) || validated.demoUsers.length === 0) {
       validated.demoUsers = DEFAULT_DEMO_USERS;
+    }
+    if (!validated.products.some((product) => product.id === 99)) {
+      validated.products.push({
+        id: 99, name: 'Vaso 7 oz integración (FICTICIO)', price: 4500, stock: 25,
+        barcode: 'ENVAXLOCAL0001', presentation: 'Unidad', coreSku: 'ENVAX-LOCAL-VASO-7OZ',
+      });
+    }
+    validated.customers ||= [];
+    if (!validated.customers.some((row) => row.id === 'ENVAX-LOCAL-001')) {
+      validated.customers.push({
+        id: 'ENVAX-LOCAL-001', name: 'Cliente de integración (FICTICIO)', kind: 'person',
+        segment: 'general', priceList: '', taxId: '', phone: '', active: true,
+        coreCustomerNumber: 'ENVAX-LOCAL-001',
+      });
     }
     return validated;
   },
@@ -160,6 +185,10 @@ function App() {
   const [online, setOnline] = useState(() => navigator.onLine);
   const [coreSession, setCoreSession] = useState<CoreUser | null | undefined>(undefined);
   const [coreUnavailable, setCoreUnavailable] = useState(false);
+  const [coreLookupSku, setCoreLookupSku] = useState('');
+  const [coreLookup, setCoreLookup] = useState<{product: CoreProduct; available: number} | null>(null);
+  const [coreLookupError, setCoreLookupError] = useState('');
+  const [coreLookupBusy, setCoreLookupBusy] = useState(false);
 
   // Modals (zero window.prompt / window.alert!)
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -169,6 +198,7 @@ function App() {
   const [parkError, setParkError] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const checkoutKeyRef = useRef('');
+  const cashOpenKeyRef = useRef('');
 
   useEffect(() => {
     const onUp = () => setOnline(true);
@@ -180,6 +210,25 @@ function App() {
       window.removeEventListener('offline', onDown);
     };
   }, []);
+
+  async function lookupCoreProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCoreLookup(null);
+    setCoreLookupError('');
+    setCoreLookupBusy(true);
+    try {
+      const api = createCoreApi();
+      const product = await api.productBySku(coreLookupSku);
+      const balance = await api.stockBalance(product.id);
+      const available = Number(balance.available);
+      if (!Number.isFinite(available)) throw new Error('Core devolvió un saldo inválido.');
+      setCoreLookup({product, available});
+    } catch (error) {
+      setCoreLookupError(error instanceof Error ? error.message : 'No se pudo consultar Core.');
+    } finally {
+      setCoreLookupBusy(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -278,7 +327,7 @@ function App() {
     setCheckoutOpen(true);
   }
 
-  function confirmCheckout() {
+  async function confirmCheckout() {
     setCheckoutError('');
     const usesCredit = parts.some((p) => p.method === 'Crédito ENVAX' && p.amount > 0);
     let saleResult: any = null;
@@ -286,6 +335,33 @@ function App() {
       const snapshot = repository.snapshot();
       const v = structuredClone(snapshot.state) as any;
       const receivedVal = cash > 0 ? money() : 0;
+
+      if (coreSession) {
+        if (!s.cash?.coreSessionId) throw Error('La caja local no está vinculada a una sesión de Core. Cierre y vuelva a abrir la caja desde este POS.');
+        if (usesCredit || parts.some((part) => part.method !== 'Efectivo' && part.amount > 0)) {
+          throw Error('La integración de prueba solo registra efectivo. No se autorizan pagos bancarios, QR ni crédito.');
+        }
+        const selectedCustomer = s.customers?.find((row) => row.id === customer);
+        if (!selectedCustomer?.coreCustomerNumber) throw Error('Seleccione el cliente ficticio vinculado con Core.');
+        if (cartProducts.some((product) => !product.coreSku)) throw Error('Hay productos sin SKU vinculado a Core.');
+        const api = createCoreApi();
+        const coreCustomer = await api.customerByNumber(selectedCustomer.coreCustomerNumber);
+        const coreLines = await Promise.all(cartProducts.map(async (product) => {
+          const coreProduct = await api.productBySku(product.coreSku!);
+          return {product_id: coreProduct.id, quantity: s.cart[product.id], unit_price: product.price};
+        }));
+        const coreSale = await api.captureCashSale({
+          cash_session_id: s.cash.coreSessionId,
+          customer_id: coreCustomer.id,
+          currency: 'COP',
+          lines: coreLines,
+          payments: [{method: 'cash', amount: total}],
+        }, checkoutKeyRef.current);
+        if (coreSale.status !== 'completed' || coreSale.total_amount !== total) {
+          throw Error('Core devolvió una venta no confirmada o con total distinto; no se guardó el estado local.');
+        }
+        setNotice(`Venta Core ${coreSale.sale_number} registrada (FICTICIA / local). Efectivo; no hubo pago bancario.`);
+      }
 
       if (usesCredit) {
         if (!approved) throw Error('Crédito requiere autorización explícita del propietario');
@@ -309,7 +385,7 @@ function App() {
       setApprovalReason('');
       setCustomer('');
       setCheckoutOpen(false);
-      setNotice(`Venta #${saleResult.id} registrada. Cambio: ${fmt(saleResult.change || 0)}`);
+      if (!coreSession) setNotice(`Venta demo #${saleResult.id} registrada localmente. Cambio: ${fmt(saleResult.change || 0)}`);
     } catch (e) {
       setCheckoutError(e instanceof Error ? e.message : String(e));
     }
@@ -488,6 +564,27 @@ function App() {
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
+                <form className="core-product-lookup" onSubmit={lookupCoreProduct}>
+                  <label htmlFor="core-product-sku">Consultar SKU en Core (solo lectura)</label>
+                  <div className="core-product-lookup-row">
+                    <input
+                      id="core-product-sku"
+                      value={coreLookupSku}
+                      onChange={(event) => setCoreLookupSku(event.target.value)}
+                      placeholder="SKU de Core"
+                      autoComplete="off"
+                    />
+                    <button type="submit" disabled={coreLookupBusy || !coreLookupSku.trim()}>
+                      {coreLookupBusy ? 'Consultando…' : 'Consultar'}
+                    </button>
+                  </div>
+                  {coreLookupError && <p role="alert" className="core-product-lookup-error">{coreLookupError}</p>}
+                  {coreLookup && (
+                    <p role="status" className="core-product-lookup-result">
+                      {coreLookup.product.name} · {coreLookup.product.sku} · {coreLookup.available} disponibles en Core
+                    </p>
+                  )}
+                </form>
                 <div className="products-grid">
                   {E.search(s, search)
                     .slice()
@@ -760,14 +857,30 @@ function App() {
                 <button
                   type="button"
                   className="primary"
-                  onClick={() =>
-                    act((v) => {
-                      G.CashPro.init(v);
-                      G.Sessions.open(v, money(), operator);
-                      setAmount('');
-                      return `Caja abierta con base ${fmt(Number(amount))}.`;
-                    })
-                  }
+                  onClick={async () => {
+                    setNotice('');
+                    try {
+                      const openingAmount = money();
+                      let coreSessionId: number | undefined;
+                      if (coreSession) {
+                        cashOpenKeyRef.current ||= `pos-cash-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+                        const opened = await createCoreApi().openCashSession(openingAmount, cashOpenKeyRef.current);
+                        coreSessionId = opened.session_id;
+                      }
+                      const ok = act((v) => {
+                        G.CashPro.init(v);
+                        G.Sessions.open(v, openingAmount, operator);
+                        if (v.cash) v.cash.coreSessionId = coreSessionId;
+                        return coreSessionId ? `Caja Core #${coreSessionId} abierta (FICTICIA / local).` : `Caja demo abierta con base ${fmt(openingAmount)}.`;
+                      });
+                      if (ok) {
+                        cashOpenKeyRef.current = '';
+                        setAmount('');
+                      }
+                    } catch (error) {
+                      setNotice(error instanceof Error ? error.message : 'No se pudo abrir la caja en Core.');
+                    }
+                  }}
                 >
                   Abrir caja
                 </button>
