@@ -81,3 +81,26 @@ const customerApi = createCoreApi(async (url) => {
   return Response.json({success: true, customer: {id: 9, customer_number: 'ENVAX-LOCAL-001', name: 'Fixture'}});
 });
 assert.deepEqual(await customerApi.customerByNumber('ENVAX-LOCAL-001'), {id: 9, customer_number: 'ENVAX-LOCAL-001', name: 'Fixture'});
+
+const {commitCoreDraft, checkCashLink} = await import('../src/core-checkout.ts');
+assert.throws(() => checkCashLink(7, 7, false), /sesión/);
+assert.throws(() => checkCashLink(7, 8, true), /caja/);
+checkCashLink(undefined, undefined, false);
+const draft = {products: [{id: 99, stock: 25, price: 4500}]};
+const original = new Map([[99, {price: 4500, tiers: [{min: 2, price: 4000}]}]]);
+let captures = 0;
+const capture = async () => {
+  captures++;
+  return {sale_id: 88, sale_number: 'ENVAX-88', status: 'completed', total_amount: 8000};
+};
+await assert.rejects(commitCoreDraft(draft, original, 8000, () => {throw Error('insuficiente')}, capture), /insuficiente/);
+await assert.rejects(commitCoreDraft(draft, original, 8000, () => ({total: 9000}), capture), /total/);
+assert.equal(captures, 0);
+const record = {total: 8000};
+await commitCoreDraft(draft, original, 8000, () => {
+  draft.products = [{id: 99, stock: 23, price: 4000}];
+  return record;
+}, capture);
+assert.equal(captures, 1);
+assert.deepEqual(record, {total: 8000, coreSaleId: 88, coreSaleNumber: 'ENVAX-88'});
+assert.deepEqual(draft.products[0], {id: 99, stock: 23, ...original.get(99)});

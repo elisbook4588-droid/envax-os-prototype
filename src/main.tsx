@@ -44,6 +44,7 @@ import {OrderDesk, SaleHistory} from './order-desk';
 import {CashDesk} from './cash-desk';
 import {Badge, EmptyState, Modal, NoticeBanner, fmt} from './components/ui';
 import {createCoreApi, type CoreProduct, type CoreUser} from './core-api';
+import {checkCashLink, commitCoreDraft, type Pricing} from './core-checkout';
 import './style.css';
 import './design.css';
 
@@ -199,6 +200,8 @@ function App() {
   const [parkError, setParkError] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const checkoutKeyRef = useRef('');
+  const processing = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const cashOpenKeyRef = useRef('');
 
   useEffect(() => {
@@ -330,13 +333,17 @@ function App() {
   }
 
   async function confirmCheckout() {
+    if (processing.current || !checkoutKeyRef.current) return;
+    processing.current = true;
+    setSubmitting(true);
     setCheckoutError('');
     const usesCredit = parts.some((p) => p.method === 'Crédito ENVAX' && p.amount > 0);
     let saleResult: any = null;
     try {
       const snapshot = repository.snapshot();
       const v = structuredClone(snapshot.state) as any;
-      const corePriceOverrides = new Map<number, Product>();
+      checkCashLink(s.cash?.coreSessionId, v.cash?.coreSessionId, !!coreSession);
+      const corePriceOverrides = new Map<number, Pricing>();
       const receivedVal = cash > 0 ? money() : 0;
 
       if (coreSession) {
@@ -364,27 +371,29 @@ function App() {
         for (const line of quotedLines) {
           const localProduct = v.products.find((product: Product) => product.id === line.localProductId);
           if (!localProduct) throw Error('El producto local vinculado desapareció antes de registrar la venta.');
-          corePriceOverrides.set(localProduct.id, structuredClone(localProduct));
+          const {price, tiers, customerPrices, listPrices, promotions} = localProduct;
+          corePriceOverrides.set(localProduct.id, {price, tiers, customerPrices, listPrices, promotions});
           localProduct.price = line.quote.unit_price;
           delete localProduct.tiers;
           delete localProduct.customerPrices;
           delete localProduct.listPrices;
           delete localProduct.promotions;
         }
-        const coreSale = await api.captureCashSale({
-          cash_session_id: s.cash.coreSessionId,
+        const sessionId = s.cash.coreSessionId;
+        saleResult = await commitCoreDraft(v, corePriceOverrides, coreTotal, () => {
+          if (repository.snapshot().raw !== snapshot.raw) throw Error('El carrito cambió. Actualizá antes de cobrar.');
+          const sale = G.Transaction.checkout(v, parts, customer, false, receivedVal, checkoutKeyRef.current);
+          G.PosComplete.sync(v);
+          return sale;
+        }, () => api.captureCashSale({
+          cash_session_id: sessionId,
           customer_id: coreCustomer.id,
           currency: 'COP',
           lines: quotedLines.map(({product_id, quantity}) => ({product_id, quantity})),
           payments: [{method: 'cash', amount: coreTotal}],
-        }, checkoutKeyRef.current);
-        if (coreSale.status !== 'completed' || coreSale.total_amount !== coreTotal) {
-          throw Error('Core devolvió una venta no confirmada o con total distinto; no se guardó el estado local.');
-        }
-        setNotice(`Venta Core ${coreSale.sale_number} registrada (FICTICIA / local). Efectivo; no hubo pago bancario.`);
-      }
-
-      if (usesCredit) {
+        }, checkoutKeyRef.current));
+        setNotice(`Venta Core ${saleResult.coreSaleNumber} registrada (FICTICIA / local). Efectivo; no hubo pago bancario.`);
+      } else if (usesCredit) {
         if (!approved) throw Error('Crédito requiere autorización explícita del propietario');
         const reason = approvalReason.trim() || 'Crédito POS autorizado en caja';
         const target = `sale:${v.sales.length + 1}`;
@@ -396,11 +405,7 @@ function App() {
         saleResult = G.Transaction.checkout(v, parts, customer, false, receivedVal, checkoutKeyRef.current);
       }
 
-      G.PosComplete.sync(v);
-      for (const [productId, originalProduct] of corePriceOverrides) {
-        const index = v.products.findIndex((product: Product) => product.id === productId);
-        if (index >= 0) v.products[index] = originalProduct;
-      }
+      if (!coreSession) G.PosComplete.sync(v);
       repository.save(v, snapshot.raw);
       setS(v);
       checkoutKeyRef.current = '';
@@ -414,6 +419,9 @@ function App() {
       if (!coreSession) setNotice(`Venta demo #${saleResult.id} registrada localmente. Cambio: ${fmt(saleResult.change || 0)}`);
     } catch (e) {
       setCheckoutError(e instanceof Error ? e.message : String(e));
+    } finally {
+      processing.current = false;
+      setSubmitting(false);
     }
   }
 
@@ -962,16 +970,16 @@ function App() {
         open={checkoutOpen}
         title="Confirmar cobro"
         subtitle={`Total ${fmt(coreQuoteTotal ?? total)} · ${customer ? `Cliente: ${customer}` : 'Consumidor final'} · Rol: ${activeUserObj?.name || activeActor}`}
-        onClose={() => { setCheckoutOpen(false); setCoreQuoteTotal(null); }}
+        onClose={() => { if (!processing.current) { setCheckoutOpen(false); setCoreQuoteTotal(null); } }}
         footer={
           <>
-            <button type="button" onClick={() => { setCheckoutOpen(false); setCoreQuoteTotal(null); }}>
+            <button type="button" disabled={submitting} onClick={() => { setCheckoutOpen(false); setCoreQuoteTotal(null); }}>
               Cancelar (conserva carrito)
             </button>
             <button
               type="button"
               className="success"
-              disabled={!total || paid !== (coreQuoteTotal ?? total)}
+              disabled={submitting || !total || paid !== (coreQuoteTotal ?? total)}
               onClick={confirmCheckout}
             >
               Confirmar venta
