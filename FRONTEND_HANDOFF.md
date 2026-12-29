@@ -40,6 +40,15 @@ Flujo permitido hasta definir el contrato: POS crea/identifica intento idempoten
 
 Antes de habilitarlo, definir y probar: proveedor/URL exactos, identidad servicio-a-servicio o firma de webhook, tenant/sede, importe y moneda comparados con la orden, reference uniqueness, expiración/reintentos, replay protection, conciliación, reverso/devolución y comportamiento offline. Mantener el adaptador desacoplado para reemplazar el proveedor.
 
+## Evidencia de ejecución local — 28 dic 2026
+
+- Se preservó el checkout Core Comercial original en `D:\core\core-comercial`; sus cambios locales no se editaron ni se pusieron en stage. Para trabajar se creó `D:\ENVAX-OS\ENVAX-CORE-WORKTREE`, rama `integration/envax-pos-v1-worktree`, desde `55c3997623f1e0e41b49529f124ebc2006917511`. Los 65 archivos fuente/documentación/pruebas/configuración encontrados en los 64 cambios de estado Git se copiaron con SHA-256 verificado; dependencias/build preexistentes no se incluyeron en el commit de código.
+- Commits locales Core: `30a77e0` (recuperación de 65 archivos), `6943d18` (conflicto de idempotencia en resultado de pago), `3167a2b` (permiso separado para verificación manual).
+- Backend Core: `php artisan test` → **138 tests, 136 passed, 2 skipped, 513 assertions**. PHPUnit usa SQLite `:memory:`; no se probó PostgreSQL. El servidor Docker local no estuvo disponible.
+- POS RC050: `npm test` → pasó la batería existente del motor y regresiones, incluidas invariantes de pagos mixtos y persistencia/recuperación local. Esos tests no son E2E ni prueban integración con servidor.
+- El endpoint `payment-result` ya exige `orders.payment.verify` para registrar `authorized`; el permiso `orders.payment` solo puede registrar `rejected`. La etiqueta `authorized` acá representa verificación manual registrada por personal, NO autorización bancaria ni evidencia de QR Libre.
+- No se ejecutó build, no hubo despliegue/push ni conexión a datos reales. No existe cliente API POS↔Core probado; POS sigue usando `localStorage`. Offline multi-dispositivo, PostgreSQL, pagos mixtos en backend y aceptación E2E siguen pendientes.
+
 ## Siguiente secuencia segura
 
 1. Congelar/preservar los 64 cambios de Core Comercial con hashes y procedencia; no reset, stash, merge ni copiar archivos sin snapshot aprobado.
